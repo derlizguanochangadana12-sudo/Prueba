@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TUVN - Monitoreo Térmico</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Roboto', sans-serif; }
+        .sensor-card {
+            transition: all 0.3s ease;
+            background: linear-gradient(145deg, #fef7f2, #fff5f5);
+        }
+        .sensor-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+        }
+        .ping-dot {
+            animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+        @keyframes ping {
+            75%, 100% { transform: scale(2); opacity: 0; }
+        }
+        .mode-toggle {
+            background: linear-gradient(90deg, #ff6b6b, #ffd93d);
+        }
+        .led-on {
+            animation: glow 1s ease-in-out infinite alternate;
+            box-shadow: 0 0 20px currentColor;
+        }
+        @keyframes glow {
+            from { box-shadow: 0 0 10px currentColor; }
+            to { box-shadow: 0 0 25px currentColor; }
+        }
+        .led-indicator-off {
+            background-color: rgb(220 38 38); /* Rojo apagado */
+            box-shadow: 0 0 5px rgba(220, 38, 38, 0.3);
+        }
+        .led-indicator-on {
+            background-color: rgb(34 197 94); /* Verde encendido */
+            box-shadow: 0 0 20px rgba(34, 197, 94, 0.8);
+            animation: glow 1.5s ease-in-out infinite alternate;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-orange-50 to-amber-50 min-h-screen flex flex-col">
+
+    <!-- HEADER INSTITUCIONAL -->
+    <header class="bg-gradient-to-r from-orange-600 to-red-600 text-white shadow-lg border-b-4 border-orange-400">
+        <div class="container mx-auto px-4 py-6 flex flex-col lg:flex-row justify-between items-center gap-6">
+            <!-- Logo -->
+            <div class="flex items-center gap-4">
+                <div class="bg-white/20 p-3 rounded-2xl backdrop-blur-sm">
+                    <i data-lucide="thermometer-sun" class="w-10 h-10"></i>
+                </div>
+                <div>
+                    <h1 class="text-3xl font-black tracking-tight">TUVN</h1>
+                    <p class="text-orange-100 font-semibold tracking-wider">AUTOMATIZACIÓN INDUSTRIAL</p>
+                </div>
+            </div>
+
+            <!-- Estado de Conexión -->
+            <div class="flex items-center gap-3 bg-white/20 px-6 py-3 rounded-2xl border-2 border-white/30 backdrop-blur-sm">
+                <div class="relative flex h-4 w-4">
+                    <span id="pingDot" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-300 opacity-75 hidden"></span>
+                    <span id="staticDot" class="relative inline-flex rounded-full h-4 w-4 bg-red-400"></span>
+                </div>
+                <span id="statusText" class="text-sm font-mono text-orange-100">Desconectado</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- INFORMACIÓN PRÁCTICA -->
+    <div class="bg-white/80 backdrop-blur-sm border-b-2 border-orange-200 shadow-sm">
+        <div class="container mx-auto px-6 py-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-slate-700">
+                <div><span class="font-bold text-orange-700">Práctica:</span> Monitoreo Térmico</div>
+                <div><span class="font-bold text-orange-700">Integrantes:</span> Guanochanga, Rodríguez</div>
+                <div><span class="font-bold text-orange-700">Tema:</span> Control Automático de Temperatura</div>
+            </div>
+            <div class="flex justify-end gap-4 mt-2 text-xs font-mono text-slate-500">
+                <span id="dateDisplay">--/--/----</span>
+                <span id="timeDisplay">--:--:--</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-grow container mx-auto px-6 py-8">
+        
+        <!-- GRID DE 4 SENSORES (Tonos cálidos minimalistas) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+            <!-- Sensor 1 - Naranja suave -->
+            <div class="sensor-card rounded-3xl p-6 border-4 border-orange-200 shadow-2xl">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold bg-gradient-to-r from-orange-500 to-orange-600 bg-clip-text text-transparent">S1</h3>
+                    <i data-lucide="thermometer" class="w-8 h-8 text-orange-400"></i>
+                </div>
+                <div class="text-center">
+                    <div class="text-6xl font-black text-slate-800 mb-2" id="val1">--°</div>
+                    <div class="text-slate-500 text-sm font-medium">Celsius</div>
+                </div>
+            </div>
+
+            <!-- Sensor 2 - Rojo cálido -->
+            <div class="sensor-card rounded-3xl p-6 border-4 border-red-200 shadow-2xl">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold bg-gradient-to-r from-red-500 to-red-600 bg-clip-text text-transparent">S2</h3>
+                    <i data-lucide="thermometer" class="w-8 h-8 text-red-400"></i>
+                </div>
+                <div class="text-center">
+                    <div class="text-6xl font-black text-slate-800 mb-2" id="val2">--°</div>
+                    <div class="text-slate-500 text-sm font-medium">Celsius</div>
+                </div>
+            </div>
+
+            <!-- Sensor 3 - Amarillo dorado -->
+            <div class="sensor-card rounded-3xl p-6 border-4 border-amber-200 shadow-2xl">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold bg-gradient-to-r from-amber-500 to-amber-600 bg-clip-text text-transparent">S3</h3>
+                    <i data-lucide="thermometer" class="w-8 h-8 text-amber-400"></i>
+                </div>
+                <div class="text-center">
+                    <div class="text-6xl font-black text-slate-800 mb-2" id="val3">--°</div>
+                    <div class="text-slate-500 text-sm font-medium">Celsius</div>
+                </div>
+            </div>
+
+            <!-- Sensor 4 - Coral -->
+            <div class="sensor-card rounded-3xl p-6 border-4 border-rose-200 shadow-2xl">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold bg-gradient-to-r from-rose-500 to-rose-600 bg-clip-text text-transparent">S4</h3>
+                    <i data-lucide="thermometer" class="w-8 h-8 text-rose-400"></i>
+                </div>
+                <div class="text-center">
+                    <div class="text-6xl font-black text-slate-800 mb-2" id="val4">--°</div>
+                    <div class="text-slate-500 text-sm font-medium">Celsius</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FILA SELECTOR MODO + PROMEDIO -->
+        <div class="flex flex-col lg:flex-row justify-between items-center gap-8 mb-12">
+            
+            <!-- Selector Manual/Automático -->
+            <div class="mode-toggle bg-gradient-to-r from-orange-500 to-red-500 p-1 rounded-3xl shadow-2xl">
+                <button id="manualBtn" class="mode-btn-active px-8 py-4 rounded-2xl font-bold text-white text-lg shadow-lg transition-all duration-300 bg-orange-600 shadow-orange-500">MANUAL</button>
+                <button id="autoBtn" class="mode-btn px-8 py-4 rounded-2xl font-bold text-white/70 text-lg font-semibold transition-all duration-300">AUTO</button>
+            </div>
+
+            <!-- Promedio General (Cuadro Azul centro-derecha) -->
+            <div class="bg-gradient-to-br from-blue-500 to-blue-600 text-white p-8 rounded-3xl shadow-2xl border-4 border-blue-300 text-center min-w-[200px]">
+                <div class="flex items-center justify-center gap-3 mb-4">
+                    <i data-lucide="trending-up" class="w-8 h-8"></i>
+                    <h3 class="text-xl font-bold">PROMEDIO</h3>
+                </div>
+                <div class="text-5xl font-black mb-2" id="avgTemp">--°C</div>
+                <div class="text-blue-100 font-medium">General</div>
+            </div>
+
+        </div>
+
+        <!-- CONTROLES CARGAS (Inferior) -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
+            
+            <!-- Carga 1 - Izquierda -->
+            <div class="bg-white/70 backdrop-blur-sm rounded-3xl p-8 border-4 border-gray-200 shadow-2xl text-center">
+                <h3 class="text-2xl font-bold text-slate-800 mb-8 flex items-center justify-center gap-4">
+                    CARGA 1 
+                    <span id="ledIndicatorC1" class="w-8 h-8 rounded-full led-indicator-off inline-flex items-center justify-center">
+                        <i data-lucide="circle" class="w-4 h-4"></i>
+                    </span>
+                </h3>
+                <div class="space-y-6">
+                    <button id="carga1On" class="control-btn w-full py-4 px-8 rounded-2xl font-bold text-xl bg-gradient-to-r from-emerald-500 to-emerald-600 text-white shadow-lg hover:shadow-xl hover:from-emerald-600 hover:to-emerald-700 transition-all duration-200">
+                        ON
+                    </button>
+                    <button id="carga1Off" class="control-btn w-full py-4 px-8 rounded-2xl font-bold text-xl bg-gradient-to-r from-red-500 to-red-600 text-white shadow-lg hover:shadow-xl hover:from-red-600 hover:to-red-700 transition-all duration-200">
+                        OFF
+                    </button>
+                </div>
+            </div>
+
+            <!-- Carga 2 - Derecha -->
+            <div class="bg-white/70 backdrop-blur-sm rounded-3xl p-8 border-4 border-gray-200 shadow-2xl text-center">
+                <h3 class="text-2xl font-bold text-slate-800 mb-8 flex items-center justify-center gap-4">
+                    CARGA 2 
+                    <span id="ledIndicatorC2" class="w-8 h-8 rounded-full led-indicator-off inline-flex items-center justify-center">
+                        <i data-lucide="circle" class="w-4 h-4"></i>
+                    </span>
+                </h3>
+                <div class="space-y-6">
+                    <button id="carga2On" class="control-btn w-full py-4 px-8 rounded-2xl font-bold text-xl bg-gradient-to-r from-emerald-500 to-emerald-600 text-white shadow-lg hover:shadow-xl hover:from-emerald-600 hover:to-emerald-700 transition-all duration-200">
+                        ON
+                    </button>
+                    <button id="carga2Off" class="control-btn w-full py-4 px-8 rounded-2xl font-bold text-xl bg-gradient-to-r from-red-500 to-red-600 text-white shadow-lg hover:shadow-xl hover:from-red-600 hover:to-red-700 transition-all duration-200">
+                        OFF
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Botón Bluetooth -->
+        <div class="flex justify-center">
+            <button id="connectBtn" onclick="toggleConnection()" class="bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-900 hover:to-black text-white font-black py-5 px-12 rounded-3xl shadow-2xl flex items-center gap-4 transition-all duration-300 hover:scale-105 active:scale-95 text-lg">
+                <i data-lucide="bluetooth" class="w-7 h-7"></i>
+                <span>CONECTAR ESP32</span>
+            </button>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gradient-to-r from-slate-900 to-gray-900 text-slate-400 py-8 text-center text-sm border-t-4 border-orange-600">
+        <p>© 2025 Instituto Superior Tecnológico Vida Nueva - Práctica de Automatización</p>
+    </footer>
+
+    <!-- JAVASCRIPT -->
+    <script>
+        lucide.createIcons();
+
+        // Reloj
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('dateDisplay').textContent = now.toLocaleDateString('es-EC');
+            document.getElementById('timeDisplay').textContent = now.toLocaleTimeString('es-EC');
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // Variables UI
+        const val1 = document.getElementById('val1'), val2 = document.getElementById('val2');
+        const val3 = document.getElementById('val3'), val4 = document.getElementById('val4');
+        const avgTemp = document.getElementById('avgTemp');
+        const statusText = document.getElementById('statusText');
+        const pingDot = document.getElementById('pingDot');
+        const staticDot = document.getElementById('staticDot');
+        const connectBtn = document.getElementById('connectBtn');
+
+        // LEDs indicadores de estado carga
+        const ledIndicatorC1 = document.getElementById('ledIndicatorC1');
+        const ledIndicatorC2 = document.getElementById('ledIndicatorC2');
+
+        // Modo selector
+        const manualBtn = document.getElementById('manualBtn'), autoBtn = document.getElementById('autoBtn');
+        let currentMode = 'manual';
+
+        manualBtn.onclick = () => {
+            currentMode = 'manual';
+            manualBtn.classList.add('mode-btn-active', 'bg-orange-600', 'shadow-orange-500');
+            manualBtn.classList.remove('mode-btn');
+            autoBtn.classList.add('mode-btn');
+            autoBtn.classList.remove('mode-btn-active', 'bg-orange-600', 'shadow-orange-500');
+        };
+
+        autoBtn.onclick = () => {
+            currentMode = 'auto';
+            autoBtn.classList.add('mode-btn-active', 'bg-orange-600', 'shadow-orange-500');
+            autoBtn.classList.remove('mode-btn');
+            manualBtn.classList.add('mode-btn');
+            manualBtn.classList.remove('mode-btn-active', 'bg-orange-600', 'shadow-orange-500');
+        };
+
+        // Lógica Bluetooth
+        const serviceUuid = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+        const characteristicUuid = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+        let bluetoothDevice, bleCharacteristic;
+
+        async function toggleConnection() {
+            if (bluetoothDevice && bluetoothDevice.gatt.connected) disconnect();
+            else connect();
+        }
+
+        async function connect() {
+            try {
+                connectBtn.innerHTML = '<span class="animate-spin">🔄</span> CONECTANDO...';
+                bluetoothDevice = await navigator.bluetooth.requestDevice({
+                    filters: [{ name: 'TUVN_Termometros' }],
+                    optionalServices: [serviceUuid]
+                });
+                bluetoothDevice.addEventListener('gattserverdisconnected', onDisconnected);
+                const server = await bluetoothDevice.gatt.connect();
+                const service = await server.getPrimaryService(serviceUuid);
+                bleCharacteristic = await service.getCharacteristic(characteristicUuid);
+                await bleCharacteristic.startNotifications();
+                bleCharacteristic.addEventListener('characteristicvaluechanged', handleData);
+                updateUIConnected();
+            } catch (error) {
+                console.error(error);
+                updateUIDisconnected();
+            }
+        }
+
+        function disconnect() {
+            if (bluetoothDevice?.gatt.connected) bluetoothDevice.gatt.disconnect();
+        }
+
+        function onDisconnected() {
+            updateUIDisconnected();
+        }
+
+        function handleData(event) {
+            const value = event.target.value;
+            const jsonString = new TextDecoder('utf-8').decode(value);
+            console.log("Datos:", jsonString);
+
+            try {
+                const data = JSON.parse(jsonString);
+                
+                // Actualizar sensores
+                if(data.s1 !== undefined) val1.innerText = data.s1.toFixed(1) + '°';
+                if(data.s2 !== undefined) val2.innerText = data.s2.toFixed(1) + '°';
+                if(data.s3 !== undefined) val3.innerText = data.s3.toFixed(1) + '°';
+                if(data.s4 !== undefined) val4.innerText = data.s4.toFixed(1) + '°';
+
+                // Calcular promedio
+                const temps = [parseFloat(data.s1 || 0), parseFloat(data.s2 || 0), 
+                              parseFloat(data.s3 || 0), parseFloat(data.s4 || 0)];
+                const avg = temps.reduce((a, b) => a + b, 0) / 4;
+                avgTemp.innerText = avg.toFixed(1) + '°C';
+
+                // LÓGICA DE CONTROL AUTOMÁTICO (20-25°C)
+                if (currentMode === 'auto') {
+                    updateLoads(avg);
+                }
+
+                // Efecto ping
+                pingDot.classList.remove('hidden');
+                setTimeout(() => pingDot.classList.add('hidden'), 500);
+
+            } catch (e) {
+                console.error("Error JSON:", e);
+            }
+        }
+
+        // LÓGICA DE CARGAS según temperatura con LEDs indicadores
+        function updateLoads(avgTemp) {
+            // Reset ambos LEDs a estado apagado (rojo)
+            ledIndicatorC1.className = 'w-8 h-8 rounded-full led-indicator-off inline-flex items-center justify-center';
+            ledIndicatorC2.className = 'w-8 h-8 rounded-full led-indicator-off inline-flex items-center justify-center';
+
+            if (avgTemp >= 20 && avgTemp <= 25) {
+                // Rango normal: Ambas cargas APAGADAS (LEDs rojos)
+                console.log("Rango normal 20-25°C: Ambas cargas OFF");
+            } 
+            else if (avgTemp > 25) {
+                // Temperatura alta: Carga 1 ON (LED verde)
+                ledIndicatorC1.className = 'w-8 h-8 rounded-full led-indicator-on inline-flex items-center justify-center';
+                console.log("Temp >25°C: Carga 1 ON");
+            } 
+            else if (avgTemp < 20) {
+                // Temperatura baja: Carga 2 ON (LED verde)
+                ledIndicatorC2.className = 'w-8 h-8 rounded-full led-indicator-on inline-flex items-center justify-center';
+                console.log("Temp <20°C: Carga 2 ON");
+            }
+        }
+
+        function updateUIConnected() {
+            connectBtn.innerHTML = '<i data-lucide="bluetooth" class="w-7 h-7"></i> DESCONECTAR';
+            connectBtn.classList.remove('from-slate-800', 'to-slate-900');
+            connectBtn.classList.add('from-red-600', 'to-red-700', 'hover:from-red-700', 'hover:to-red-800');
+            statusText.innerText = "CONECTADO ✓";
+            statusText.classList.replace('text-orange-100', 'text-emerald-300');
+            staticDot.classList.replace('bg-red-400', 'bg-emerald-500');
+            lucide.createIcons();
+        }
+
+        function updateUIDisconnected() {
+            connectBtn.innerHTML = '<i data-lucide="bluetooth" class="w-7 h-7"></i> CONECTAR ESP32';
+            connectBtn.classList.add('from-slate-800', 'to-slate-900');
+            connectBtn.classList.remove('from-red-600', 'to-red-700', 'hover:from-red-700', 'hover:to-red-800');
+            statusText.innerText = "Desconectado";
+            statusText.classList.replace('text-emerald-300', 'text-orange-100');
+            staticDot.classList.replace('bg-emerald-500', 'bg-red-400');
+            pingDot.classList.add('hidden');
+            
+            // Reset UI completa
+            val1.innerText = val2.innerText = val3.innerText = val4.innerText = '--°';
+            avgTemp.innerText = '--°C';
+            ledIndicatorC1.className = 'w-8 h-8 rounded-full led-indicator-off inline-flex items-center justify-center';
+            ledIndicatorC2.className = 'w-8 h-8 rounded-full led-indicator-off inline-flex items-center justify-center';
+            lucide.createIcons();
+        }
+    </script>
+</body>
+</html>
